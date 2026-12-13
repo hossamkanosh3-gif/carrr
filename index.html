@@ -936,6 +936,8 @@
 
     let isConnected = false;
     let pollTimer = null;
+    let missedPolls = 0;
+    const MAX_MISSES = 5;
 
     function appendSerial(line) {
       const now = new Date().toLocaleTimeString([], { hour12: false });
@@ -1080,22 +1082,38 @@
       if (!isConnected) return;
       const ip = document.getElementById("picoIp").value.trim();
       if (!ip) {
+        missedPolls = MAX_MISSES;
         document.getElementById("statusDot").className = "dot err";
         document.getElementById("statusText").textContent = "No IP (0)";
         setZeroState("Enter a valid Pico IP address");
         return;
       }
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 2500);
+
       try {
-        const res = await fetch(`http://${ip}/data`, { cache: "no-store" });
+        const res = await fetch(`http://${ip}/data`, {
+          cache: "no-store",
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
         if (!res.ok) throw new Error("HTTP error");
         const data = await res.json();
         if (!data || typeof data !== "object") throw new Error("Empty data");
 
+        missedPolls = 0;
         document.getElementById("statusDot").className = "dot live";
         document.getElementById("statusText").textContent = `Connected (${ip})`;
         applyLiveTelemetry(data);
       } catch (_) {
+        clearTimeout(timeoutId);
+        missedPolls++;
+        if (missedPolls < MAX_MISSES) {
+          document.getElementById("statusDot").className = "dot live";
+          document.getElementById("statusText").textContent = `Connected (${ip})`;
+          return;
+        }
         document.getElementById("statusDot").className = "dot err";
         document.getElementById("statusText").textContent = "Disconnected (0)";
         setZeroState(`No response from http://${ip}/data`);
@@ -1104,6 +1122,7 @@
 
     document.getElementById("connectBtn").addEventListener("click", () => {
       isConnected = true;
+      missedPolls = 0;
       clearInterval(pollTimer);
       document.getElementById("statusDot").className = "dot live";
       document.getElementById("statusText").textContent = "Connecting...";
@@ -1113,6 +1132,7 @@
 
     document.getElementById("disconnectBtn").addEventListener("click", () => {
       isConnected = false;
+      missedPolls = 0;
       clearInterval(pollTimer);
       document.getElementById("statusDot").className = "dot err";
       document.getElementById("statusText").textContent = "Disconnected (0)";
@@ -1147,7 +1167,6 @@
       navigator.clipboard?.writeText(serialLog.textContent);
     });
 
-    // Initialize everything at 0 on load
     setZeroState("Disconnected — waiting for Pico connection");
   </script>
 </body>
