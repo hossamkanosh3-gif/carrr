@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VerdantPulse AI — Autonomous Agricultural Rover</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1118;
+      --panel: #121b26;
+      --panel-2: #172230;
+      --border: #233347;
+      --text: #e6edf5;
+      --muted: #8fa2b8;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.15);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #22c55e, #0ea5e9);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #061018;
+      font-size: 16px;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .conn-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .conn-bar input {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      width: 190px;
+      outline: none;
+    }
+
+    .conn-bar input:focus { border-color: var(--blue); }
+
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    button:hover { border-color: var(--blue); }
+    button.primary {
+      background: var(--accent);
+      color: #05130a;
+      border-color: var(--accent);
+    }
+    button.primary:hover { filter: brightness(1.08); }
+    button.active-mode {
+      background: var(--blue-soft);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.live { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .dot.sim { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+    .dot.err { background: var(--danger); }
+
+    .layout {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px 24px 36px;
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1120px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .main-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .card-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-value {
+      font-size: 26px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .tag-ok { background: var(--accent-soft); color: var(--accent); }
+    .tag-warn { background: var(--amber-soft); color: var(--amber); }
+    .tag-info { background: var(--blue-soft); color: var(--blue); }
+    .tag-bad { background: var(--danger-soft); color: var(--danger); }
+
+    .speed-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .speed-control {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .ai-box {
+      background: linear-gradient(145deg, #132232, #101924);
+      border: 1px solid #24405c;
+      border-left: 4px solid var(--accent);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .ai-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .ai-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ai-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .ai-lines p {
+      padding-left: 10px;
+      border-left: 2px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .chart-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 260px;
+      width: 100%;
+    }
+
+    .serial-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 110px);
+      min-height: 520px;
+      position: sticky;
+      top: 86px;
+    }
+
+    @media (max-width: 1120px) {
+      .serial-card {
+        position: static;
+        height: 360px;
+      }
+    }
+
+    .serial-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .serial-top h2 {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .serial-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .serial-actions button {
+      padding: 4px 9px;
+      font-size: 11px;
+    }
+
+    #serialLog {
+      flex: 1;
+      background: #070b10;
+      border: 1px solid #1b2838;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      color: #7dd3fc;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .scenario-picker {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      max-width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">VP</div>
+      <div>
+        <h1>VerdantPulse AI</h1>
+        <p>Autonomous Agricultural Rover Telemetry — Raspberry Pi Pico 2 W</p>
+      </div>
+    </div>
+
+    <div class="conn-bar">
+      <input id="picoIp" type="text" value="192.168.1.120" placeholder="Pico IP (e.g. 192.168.1.120)" />
+      <button id="connectBtn" class="primary">Connect Wi-Fi</button>
+      <button id="demoBtn" class="active-mode">Demo Simulation (40 Scenarios)</button>
+      <div class="status-pill">
+        <span id="statusDot" class="dot sim"></span>
+        <span id="statusText">Demo Mode</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="main-col">
+      <!-- Live Telemetry Cards -->
+      <section class="kpi-grid">
+        <div class="card">
+          <div class="card-label">
+            <span>Water Level</span>
+            <span id="waterTag" class="tag tag-ok">FULL</span>
+          </div>
+          <div id="waterVal" class="card-value">100%</div>
+          <div id="waterSub" class="card-sub">Reservoir sufficient for irrigation</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">
+            <span>Soil Moisture</span>
+            <span id="pumpTag" class="tag tag-info">PUMP OFF</span>
+          </div>
+          <div id="soilVal" class="card-value">68.0%</div>
+          <div id="soilSub" class="card-sub">Target threshold: 60.0%</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">
+            <span>Light Intensity (0–98%)</span>
+            <span id="lightRelayTag" class="tag tag-info">ROVER LIGHT OFF</span>
+          </div>
+          <div id="lightVal" class="card-value">74.5%</div>
+          <div id="lightSub" class="card-sub">Left: 76.0% | Right: 73.0%</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">
+            <span>Rover Motion & Speed</span>
+            <span id="motionTag" class="tag tag-info">STOPPED</span>
+          </div>
+          <div id="speedVal" class="card-value">0% <span style="font-size:13px;color:var(--muted);font-weight:500;">(Set: 50%)</span></div>
+          <div id="motionSub" class="card-sub">State: STOP_BALANCED | Dist: 45.0 cm</div>
+        </div>
+      </section>
+
+      <!-- Speed Control & Scenario Inspector -->
+      <section class="card">
+        <div class="card-label">
+          <span>Motor Speed Control (PWM Percentage) & Scenario Testing</span>
+          <span id="scenarioBadge" class="tag tag-ok">Scenario #1 / 40</span>
+        </div>
+        <div class="speed-box">
+          <div class="speed-control">
+            <label for="speedSlider" style="font-size:13px;font-weight:600;white-space:nowrap;">Speed (%):</label>
+            <input id="speedSlider" type="range" min="0" max="100" step="5" value="50" />
+            <span id="speedSliderLabel" style="font-weight:700;min-width:42px;text-align:right;">50%</span>
+            <button id="applySpeedBtn">Send Speed</button>
+          </div>
+          <div class="scenario-picker">
+            <label for="scenarioSelect">Inspect Scenario:</label>
+            <select id="scenarioSelect"></select>
+          </div>
+        </div>
+      </section>
+
+      <!-- AI Agronomist Advisory Panel -->
+      <section class="ai-box">
+        <div class="ai-header">
+          <div class="ai-title">
+            <span>AI Agronomist Advisory</span>
+            <span id="aiScenarioName" class="tag tag-info">Balanced Daylight & Optimal Moisture</span>
+          </div>
+          <span style="font-size:12px;color:var(--muted);">Real-time decision guidance</span>
+        </div>
+        <div id="aiLines" class="ai-lines"></div>
+      </section>
+
+      <!-- Light Intensity Graph -->
+      <section class="chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 style="font-size:15px;font-weight:700;">Light Intensity Trend (Left vs. Right LDR)</h2>
+            <p style="font-size:12px;color:var(--muted);">Calibrated range 0%–98% | Rover grow-light activates below 40% on both sensors</p>
+          </div>
+          <span class="tag tag-info">Live Stream</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="lightChart"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Side Serial Monitor -->
+    <aside class="serial-card">
+      <div class="serial-top">
+        <h2>Serial Monitor (Pico 2 W)</h2>
+        <div class="serial-actions">
+          <button id="copySerialBtn">Copy</button>
+          <button id="clearSerialBtn">Clear</button>
+        </div>
+      </div>
+      <div id="serialLog"></div>
+    </aside>
+  </main>
+
+  <script>
+    const SCENARIOS = [
+      {
+        id: 1,
+        title: "Balanced Daylight & Healthy Soil",
+        water_ok: true, water_pct: 96, soil_pct: 72.0, pump_on: false,
+        left_pct: 78.0, right_pct: 76.0, light_relay_on: false,
+        dist_cm: 65.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 55, effective_speed_pct: 0,
+        lines: [
+          "Ambient light is balanced across both sensors within the 10% tolerance band, so the rover holds position cleanly.",
+          "Soil moisture is healthy at 72.0% and the water tank is nearly full, meaning irrigation is not required right now.",
+          "Keep monitoring light balance and allow photosynthesis to proceed without unnecessary motor movement or pump wear."
+        ]
+      },
+      {
+        id: 2,
+        title: "Ambient Lights Off — Rover Grow Light Activated",
+        water_ok: true, water_pct: 90, soil_pct: 68.5, pump_on: false,
+        left_pct: 18.0, right_pct: 16.5, light_relay_on: true,
+        dist_cm: 50.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "Ambient light has dropped below 40% on both LDR sensors, so the rover has switched ON its auxiliary grow light.",
+          "Prolonged low light slows crop photosynthesis and can stress sensitive seedlings if left uncorrected.",
+          "Hold the rover steady under its active grow light and verify battery and power stability during dark operation."
+        ]
+      },
+      {
+        id: 3,
+        title: "Sudden Darkout & Rover Light Assisting Dry Crop",
+        water_ok: true, water_pct: 88, soil_pct: 46.0, pump_on: true,
+        left_pct: 12.0, right_pct: 14.0, light_relay_on: true,
+        dist_cm: 42.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "The room or field lights went out below 40%, so the rover turned ON its grow light to protect plant lighting.",
+          "At the same time, soil moisture is low at 46.0% and the water tank is full, so the irrigation pump is actively watering.",
+          "Let watering complete evenly while the rover light stays on, then check moisture recovery once the pump cycles off."
+        ]
+      },
+      {
+        id: 4,
+        title: "Active Irrigation — Tank Full & Sufficient Water",
+        water_ok: true, water_pct: 100, soil_pct: 42.0, pump_on: true,
+        left_pct: 82.0, right_pct: 80.0, light_relay_on: false,
+        dist_cm: 55.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 60, effective_speed_pct: 0,
+        lines: [
+          "The soil is dry at 42.0% and the rover is actively irrigating because the water tank is full and has plenty of water.",
+          "The current tank supply is sufficient to complete this watering cycle without risking dry-run pump damage.",
+          "While watering runs, keep the rover stationary so the delivery line stays aligned with the root zone until moisture exceeds 60%."
+        ]
+      },
+      {
+        id: 5,
+        title: "Turning Left Toward Brighter Left Sensor",
+        water_ok: true, water_pct: 92, soil_pct: 66.0, pump_on: false,
+        left_pct: 84.0, right_pct: 58.0, light_relay_on: false,
+        dist_cm: 48.0, drive_state: "MOVE_LEFT", is_moving: true, set_speed_pct: 60, effective_speed_pct: 60,
+        lines: [
+          "Left light intensity (84.0%) is significantly higher than the right side (58.0%), exceeding the 10% balance window.",
+          "The rover is turning left at 60% speed to align its sensors toward the stronger light source.",
+          "Watch the path ahead and stop or reduce speed if uneven terrain causes wheel slip or sensor oscillation."
+        ]
+      },
+      {
+        id: 6,
+        title: "Turning Right Toward Brighter Right Sensor",
+        water_ok: true, water_pct: 92, soil_pct: 65.0, pump_on: false,
+        left_pct: 54.0, right_pct: 83.5, light_relay_on: false,
+        dist_cm: 52.0, drive_state: "MOVE_RIGHT", is_moving: true, set_speed_pct: 60, effective_speed_pct: 60,
+        lines: [
+          "Right light intensity (83.5%) leads the left side (54.0%), prompting the rover to steer right toward stronger light.",
+          "Exposing foliage to brighter, more direct light improves energy capture when soil moisture is already adequate.",
+          "Allow the rover to turn until the left and right readings come within plus or minus 10% of each other."
+        ]
+      },
+      {
+        id: 7,
+        title: "Dim Light Warning — Crop Growth Risk",
+        water_ok: true, water_pct: 85, soil_pct: 70.0, pump_on: false,
+        left_pct: 36.0, right_pct: 34.0, light_relay_on: true,
+        dist_cm: 40.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "Light levels are dim around 35%, which can weaken stem strength and slow crop growth if light stays low too long.",
+          "The rover has turned its onboard light ON to compensate for the low ambient illumination.",
+          "If this dim condition occurs during daytime hours, inspect shading obstacles or move the plants to a brighter zone."
+        ]
+      },
+      {
+        id: 8,
+        title: "Obstacle Detected While Steering Left",
+        water_ok: true, water_pct: 90, soil_pct: 67.0, pump_on: false,
+        left_pct: 80.0, right_pct: 60.0, light_relay_on: false,
+        dist_cm: 14.5, drive_state: "STOP_OBSTACLE_LEFT", is_moving: false, set_speed_pct: 65, effective_speed_pct: 0,
+        lines: [
+          "An obstacle is detected at 14.5 cm—closer than the 20.0 cm safety limit—while the rover wants to turn left.",
+          "Motors are halted automatically to prevent collision with pots, irrigation lines, or greenhouse framing.",
+          "Clear the obstacle in front of the ultrasonic sensor or reposition the rover before resuming light tracking."
+        ]
+      },
+      {
+        id: 9,
+        title: "Obstacle Detected While Steering Right",
+        water_ok: true, water_pct: 90, soil_pct: 67.0, pump_on: false,
+        left_pct: 55.0, right_pct: 79.0, light_relay_on: false,
+        dist_cm: 12.0, drive_state: "STOP_OBSTACLE_RIGHT", is_moving: false, set_speed_pct: 65, effective_speed_pct: 0,
+        lines: [
+          "A close object at 12.0 cm triggered obstacle protection while steering right toward higher illumination.",
+          "Keeping the drive wheels stopped protects both the chassis and nearby crops from accidental impact.",
+          "Inspect the right side clearance and confirm the ultrasonic path is unobstructed before continuing."
+        ]
+      },
+      {
+        id: 10,
+        title: "Dry Soil Blocked by Low Water Tank",
+        water_ok: false, water_pct: 10, soil_pct: 38.0, pump_on: false,
+        left_pct: 75.0, right_pct: 74.0, light_relay_on: false,
+        dist_cm: 50.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "Soil moisture is low at 38.0%, but the water tank level is low so the pump stays OFF to protect the motor.",
+          "Leaving dry soil unwatered for extended periods can cause wilting and reduce nutrient uptake.",
+          "Refill the water reservoir immediately so the system can resume automatic irrigation safely."
+        ]
+      },
+      {
+        id: 11,
+        title: "High Sunlight Reached — Rover Parked",
+        water_ok: true, water_pct: 94, soil_pct: 74.0, pump_on: false,
+        left_pct: 93.0, right_pct: 91.5, light_relay_on: false,
+        dist_cm: 60.0, drive_state: "STOP_LIGHT_HIGH", is_moving: false, set_speed_pct: 55, effective_speed_pct: 0,
+        lines: [
+          "Both light sensors register high illumination above 90%, indicating strong light exposure on the crop zone.",
+          "The rover stops driving because it has already reached high light and does not need to chase further.",
+          "Monitor soil moisture closely during bright periods since higher warmth and light can increase evaporation."
+        ]
+      },
+      {
+        id: 12,
+        title: "Low Speed Precision Light Search",
+        water_ok: true, water_pct: 89, soil_pct: 64.0, pump_on: false,
+        left_pct: 68.0, right_pct: 51.0, light_relay_on: false,
+        dist_cm: 38.0, drive_state: "MOVE_LEFT", is_moving: true, set_speed_pct: 35, effective_speed_pct: 35,
+        lines: [
+          "The rover is moving left at a gentle 35% PWM speed toward the brighter left sensor reading.",
+          "Lower speed improves directional accuracy and reduces wheel spin on smooth or loose surfaces.",
+          "Keep speed in this moderate range when operating near young plants or narrow aisles."
+        ]
+      },
+      {
+        id: 13,
+        title: "High Speed Light Tracking",
+        water_ok: true, water_pct: 91, soil_pct: 70.0, pump_on: false,
+        left_pct: 48.0, right_pct: 76.0, light_relay_on: false,
+        dist_cm: 70.0, drive_state: "MOVE_RIGHT", is_moving: true, set_speed_pct: 85, effective_speed_pct: 85,
+        lines: [
+          "The rover is steering right at 85% speed toward a stronger light gradient with clear space ahead.",
+          "Higher speed reaches bright zones faster but requires plenty of stopping distance if an obstacle appears.",
+          "Lower the speed slider if the rover overshoots the light balance point or vibrates excessively."
+        ]
+      },
+      {
+        id: 14,
+        title: "Just Above Irrigation Threshold",
+        water_ok: true, water_pct: 87, soil_pct: 61.5, pump_on: false,
+        left_pct: 72.0, right_pct: 70.0, light_relay_on: false,
+        dist_cm: 45.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "Soil moisture is at 61.5%, sitting just slightly above the 60.0% irrigation trigger threshold.",
+          "The pump remains OFF to avoid over-watering and keep oxygen available around the plant roots.",
+          "Expect irrigation to start soon if soil moisture continues trending downward."
+        ]
+      },
+      {
+        id: 15,
+        title: "Deep Night — Grow Light & Full Tank Ready",
+        water_ok: true, water_pct: 100, soil_pct: 69.0, pump_on: false,
+        left_pct: 4.5, right_pct: 5.0, light_relay_on: true,
+        dist_cm: 55.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "Near-zero ambient light (around 5%) has been detected, and the rover light is ON to provide supplemental lighting.",
+          "Soil moisture is comfortable at 69.0% and the water tank is full, so no watering is needed right now.",
+          "Ensure grow-light duration matches your crop schedule so plants still get proper rest cycles."
+        ]
+      },
+      {
+        id: 16,
+        title: "Partial Shade on Right Sensor",
+        water_ok: true, water_pct: 90, soil_pct: 66.5, pump_on: false,
+        left_pct: 79.0, right_pct: 62.0, light_relay_on: false,
+        dist_cm: 44.0, drive_state: "MOVE_LEFT", is_moving: true, set_speed_pct: 50, effective_speed_pct: 50,
+        lines: [
+          "The right LDR reads 62.0% while the left reads 79.0%, showing a 17.0% difference in light exposure.",
+          "The rover turns left to bring more of the canopy and sensor array into the stronger light field.",
+          "Check for overhead leaves or beams casting shade onto the right sensor."
+        ]
+      },
+      {
+        id: 17,
+        title: "Partial Shade on Left Sensor",
+        water_ok: true, water_pct: 90, soil_pct: 66.5, pump_on: false,
+        left_pct: 60.0, right_pct: 78.5, light_relay_on: false,
+        dist_cm: 46.0, drive_state: "MOVE_RIGHT", is_moving: true, set_speed_pct: 50, effective_speed_pct: 50,
+        lines: [
+          "The left LDR reads 60.0% compared to 78.5% on the right, creating an 18.5% light imbalance.",
+          "The rover steers right at the configured speed to follow the brighter side.",
+          "Once the difference drops to 10% or less, the rover will stop and hold position."
+        ]
+      },
+      {
+        id: 18,
+        title: "Critical Dry Soil — Active Watering",
+        water_ok: true, water_pct: 95, soil_pct: 28.0, pump_on: true,
+        left_pct: 74.0, right_pct: 72.0, light_relay_on: false,
+        dist_cm: 50.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "Soil moisture has dropped critically to 28.0%, and the pump is ON because the water tank is full.",
+          "Severe dryness can quickly stress roots, so timely hydration from the full tank is essential.",
+          "Monitor the soil percentage until it rises above 60.0% and the pump turns OFF automatically."
+        ]
+      },
+      {
+        id: 19,
+        title: "Overcast Morning — Moderate Light",
+        water_ok: true, water_pct: 88, soil_pct: 63.0, pump_on: false,
+        left_pct: 47.0, right_pct: 45.0, light_relay_on: false,
+        dist_cm: 58.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "Light is moderate around 46% on both sensors—above the 40% grow-light trigger but below the 90% high-light mark.",
+          "Because the two sensors are within 2% of each other, the rover stays still without wasting energy.",
+          "Soil moisture is acceptable at 63.0%, so the system stays in standby monitoring."
+        ]
+      },
+      {
+        id: 20,
+        title: "Low Light Trigger Borderline (41% vs 39%)",
+        water_ok: true, water_pct: 90, soil_pct: 65.0, pump_on: false,
+        left_pct: 41.0, right_pct: 39.0, light_relay_on: false,
+        dist_cm: 49.0, drive_state: "MOVE_LEFT", is_moving: true, set_speed_pct: 50, effective_speed_pct: 50,
+        lines: [
+          "One sensor is slightly above 40% while the other is just below it, so the rover light remains OFF until both drop under 40%.",
+          "The rover turns left toward the 41.0% side while tracking light below 90%.",
+          "If ambient light dims slightly further on both sides, the rover light will switch ON automatically."
+        ]
+      },
+      {
+        id: 21,
+        title: "Watering in Dim Light With Rover Light ON",
+        water_ok: true, water_pct: 84, soil_pct: 49.0, pump_on: true,
+        left_pct: 25.0, right_pct: 23.0, light_relay_on: true,
+        dist_cm: 42.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "Both low light (around 24%) and dry soil (49.0%) are active at the same time.",
+          "The rover light is ON to support plant lighting while the pump waters from the available tank supply.",
+          "Keep an eye on power draw so the battery or power supply handles both loads smoothly."
+        ]
+      },
+      {
+        id: 22,
+        title: "Empty Tank Warning While Soil Is Moist",
+        water_ok: false, water_pct: 8, soil_pct: 75.0, pump_on: false,
+        left_pct: 80.0, right_pct: 78.0, light_relay_on: false,
+        dist_cm: 52.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "The water reservoir is low, though soil moisture is currently healthy at 75.0%.",
+          "No immediate crop stress is happening from dryness, so you have time before the next irrigation cycle.",
+          "Refill the water tank soon so it is ready when soil moisture eventually drops below 60.0%."
+        ]
+      },
+      {
+        id: 23,
+        title: "Motor Speed Set to 0% (Manual Hold)",
+        water_ok: true, water_pct: 95, soil_pct: 68.0, pump_on: false,
+        left_pct: 82.0, right_pct: 55.0, light_relay_on: false,
+        dist_cm: 40.0, drive_state: "MOVE_LEFT", is_moving: true, set_speed_pct: 0, effective_speed_pct: 0,
+        lines: [
+          "Even though light is higher on the left, the configured speed is set to 0%, resulting in zero effective drive speed.",
+          "This acts as a soft speed lock to prevent motion during calibration or wiring checks.",
+          "Raise the speed slider above 0% when you want the motors to drive."
+        ]
+      },
+      {
+        id: 24,
+        title: "Maximum Speed (100%) Light Pursuit",
+        water_ok: true, water_pct: 93, soil_pct: 71.0, pump_on: false,
+        left_pct: 42.0, right_pct: 86.0, light_relay_on: false,
+        dist_cm: 80.0, drive_state: "MOVE_RIGHT", is_moving: true, set_speed_pct: 100, effective_speed_pct: 100,
+        lines: [
+          "Motors are commanded to 100% speed to steer right toward a much brighter right-side reading (86.0%).",
+          "Full-duty driving gives maximum torque on slopes or rough ground, but increases current draw.",
+          "Use 100% only when the path is clear and power rails are stable."
+        ]
+      },
+      {
+        id: 25,
+        title: "Near-Threshold Balance (9.5% Difference)",
+        water_ok: true, water_pct: 90, soil_pct: 66.0, pump_on: false,
+        left_pct: 74.5, right_pct: 65.0, light_relay_on: false,
+        dist_cm: 47.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 55, effective_speed_pct: 0,
+        lines: [
+          "Left light (74.5%) and right light (65.0%) differ by 9.5%, staying just inside the 10% balance deadband.",
+          "Holding still here prevents constant back-and-forth jitter around the equilibrium point.",
+          "If the difference crosses 10%, the rover will steer smoothly toward the brighter sensor."
+        ]
+      },
+      {
+        id: 26,
+        title: "Crossing Balance Threshold (11.5% Difference)",
+        water_ok: true, water_pct: 90, soil_pct: 66.0, pump_on: false,
+        left_pct: 76.5, right_pct: 65.0, light_relay_on: false,
+        dist_cm: 47.0, drive_state: "MOVE_LEFT", is_moving: true, set_speed_pct: 55, effective_speed_pct: 55,
+        lines: [
+          "The light gap between left (76.5%) and right (65.0%) reached 11.5%, crossing the 10% balance threshold.",
+          "The rover starts turning left to equalize light exposure across both sensors.",
+          "Once balanced again, the motors will stop automatically."
+        ]
+      },
+      {
+        id: 27,
+        title: "Peak Calibrated Light (96.5% on Both Sensors)",
+        water_ok: true, water_pct: 95, soil_pct: 73.0, pump_on: false,
+        left_pct: 96.5, right_pct: 96.0, light_relay_on: false,
+        dist_cm: 62.0, drive_state: "STOP_LIGHT_HIGH", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "Both sensors are near the top of the 0–98% calibrated range, confirming strong light conditions.",
+          "The rover remains stopped so it does not waste energy searching when light is already abundant.",
+          "Watch for heat buildup or rapid soil drying during peak light hours."
+        ]
+      },
+      {
+        id: 28,
+        title: "Evening Dusk — Grow Light Engaging",
+        water_ok: true, water_pct: 86, soil_pct: 62.5, pump_on: false,
+        left_pct: 31.0, right_pct: 29.0, light_relay_on: true,
+        dist_cm: 43.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "Dusk has lowered light to around 30% on both sides, so the rover has switched ON its grow light.",
+          "Soil moisture is still above 60.0%, so irrigation stays off while lighting support begins.",
+          "Check that the grow light beam covers the target zone evenly without blinding nearby sensors."
+        ]
+      },
+      {
+        id: 29,
+        title: "Irrigation Just Completed (Moisture Reached 62%)",
+        water_ok: true, water_pct: 82, soil_pct: 62.0, pump_on: false,
+        left_pct: 77.0, right_pct: 75.0, light_relay_on: false,
+        dist_cm: 50.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "Soil moisture has risen to 62.0% and crossed above the 60.0% minimum, so the water pump is now OFF.",
+          "The water tank still holds plenty of water for upcoming cycles.",
+          "Allow water to soak into the root zone before judging final moisture distribution."
+        ]
+      },
+      {
+        id: 30,
+        title: "Very Dry Soil (20%) & Low Tank Alert",
+        water_ok: false, water_pct: 5, soil_pct: 20.0, pump_on: false,
+        left_pct: 70.0, right_pct: 68.0, light_relay_on: false,
+        dist_cm: 35.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "Soil is very dry at 20.0%, yet the pump cannot run because the water tank is low.",
+          "Delaying water replenishment in dry conditions risks severe plant stress or wilting.",
+          "Refill the tank promptly so irrigation can start and restore soil moisture."
+        ]
+      },
+      {
+        id: 31,
+        title: "Close Obstacle at 8 cm — Emergency Stop",
+        water_ok: true, water_pct: 90, soil_pct: 68.0, pump_on: false,
+        left_pct: 85.0, right_pct: 60.0, light_relay_on: false,
+        dist_cm: 8.0, drive_state: "STOP_OBSTACLE_LEFT", is_moving: false, set_speed_pct: 70, effective_speed_pct: 0,
+        lines: [
+          "An object is only 8.0 cm away—well inside the 20.0 cm stop zone—so motion is blocked for safety.",
+          "Even with strong light on the left, avoiding a collision takes priority over tracking light.",
+          "Remove the nearby obstacle or turn the rover manually before re-enabling movement."
+        ]
+      },
+      {
+        id: 32,
+        title: "Watering With High Light & Warm Conditions",
+        water_ok: true, water_pct: 89, soil_pct: 52.0, pump_on: true,
+        left_pct: 91.0, right_pct: 89.0, light_relay_on: false,
+        dist_cm: 54.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "Soil moisture is at 52.0% under strong light near 90%, and the pump is ON using water from the full tank.",
+          "Bright light increases plant transpiration, making timely watering especially helpful.",
+          "Keep the pump running until soil moisture passes 60.0% without puddling on the surface."
+        ]
+      },
+      {
+        id: 33,
+        title: "Darkness + Dry Soil + Low Tank Multi-Alert",
+        water_ok: false, water_pct: 6, soil_pct: 40.0, pump_on: false,
+        left_pct: 15.0, right_pct: 13.0, light_relay_on: true,
+        dist_cm: 30.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "Ambient light is low (around 14%), so the rover has switched ON its grow light to assist the plants.",
+          "Soil is dry at 40.0%, but the water pump is held OFF because the water tank is low.",
+          "Refill the water tank as soon as possible so irrigation can recover soil moisture while lighting stays supported."
+        ]
+      },
+      {
+        id: 34,
+        title: "Gentle Steering Left at 40% Speed",
+        water_ok: true, water_pct: 92, soil_pct: 67.0, pump_on: false,
+        left_pct: 73.0, right_pct: 56.0, light_relay_on: false,
+        dist_cm: 36.0, drive_state: "MOVE_LEFT", is_moving: true, set_speed_pct: 40, effective_speed_pct: 40,
+        lines: [
+          "The rover is turning left at 40% speed toward the brighter left sensor (73.0% vs. 56.0%).",
+          "A moderate 40% speed helps the rover settle smoothly near the light balance point without overshooting.",
+          "Ensure no cables or hoses are snagged as the chassis rotates."
+        ]
+      },
+      {
+        id: 35,
+        title: "Gentle Steering Right at 40% Speed",
+        water_ok: true, water_pct: 92, soil_pct: 67.0, pump_on: false,
+        left_pct: 55.0, right_pct: 74.0, light_relay_on: false,
+        dist_cm: 37.0, drive_state: "MOVE_RIGHT", is_moving: true, set_speed_pct: 40, effective_speed_pct: 40,
+        lines: [
+          "The rover is turning right at 40% speed to follow higher light on the right side (74.0% vs. 55.0%).",
+          "Steady, controlled turning keeps sensor readings clean and reduces mechanical stress.",
+          "Once light levels equalize within 10%, the rover will stop automatically."
+        ]
+      },
+      {
+        id: 36,
+        title: "High Soil Moisture (88%) — Pump Standby",
+        water_ok: true, water_pct: 95, soil_pct: 88.0, pump_on: false,
+        left_pct: 79.0, right_pct: 77.0, light_relay_on: false,
+        dist_cm: 55.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "Soil moisture is high at 88.0%, so the irrigation pump stays OFF to prevent over-watering.",
+          "Excess water over long periods can starve roots of oxygen and encourage root rot.",
+          "Wait for natural moisture consumption before scheduling any manual watering."
+        ]
+      },
+      {
+        id: 37,
+        title: "Dim Light With Stronger Left Reading",
+        water_ok: true, water_pct: 88, soil_pct: 64.0, pump_on: false,
+        left_pct: 35.0, right_pct: 12.0, light_relay_on: true,
+        dist_cm: 41.0, drive_state: "MOVE_LEFT", is_moving: true, set_speed_pct: 45, effective_speed_pct: 45,
+        lines: [
+          "Both sensors are below 40%, so the rover grow light is ON to support the low-light environment.",
+          "Because the left sensor is still below 90% and higher than the right, the rover steers left at 45% speed.",
+          "Watch for obstacles at 41.0 cm as the rover adjusts toward the brighter side."
+        ]
+      },
+      {
+        id: 38,
+        title: "Dim Light With Stronger Right Reading",
+        water_ok: true, water_pct: 88, soil_pct: 64.0, pump_on: false,
+        left_pct: 14.0, right_pct: 36.0, light_relay_on: true,
+        dist_cm: 41.0, drive_state: "MOVE_RIGHT", is_moving: true, set_speed_pct: 45, effective_speed_pct: 45,
+        lines: [
+          "Low ambient light below 40% has activated the rover's onboard light to help keep illumination adequate.",
+          "The rover turns right at 45% speed toward the relatively brighter 36.0% reading on the right.",
+          "Confirm that power stays steady while both the grow light and drive motors run."
+        ]
+      },
+      {
+        id: 39,
+        title: "Healthy Mid-Day Light & Moisture",
+        water_ok: true, water_pct: 91, soil_pct: 71.5, pump_on: false,
+        left_pct: 86.0, right_pct: 84.0, light_relay_on: false,
+        dist_cm: 68.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 60, effective_speed_pct: 0,
+        lines: [
+          "Light is strong and balanced around 85% across both sensors, with soil moisture healthy at 71.5%.",
+          "The water tank has plenty of reserve, and all actuators are in a safe, efficient state.",
+          "Continue routine telemetry monitoring to catch any sudden drops in moisture or light early."
+        ]
+      },
+      {
+        id: 40,
+        title: "System Standby — All Parameters Normal",
+        water_ok: true, water_pct: 94, soil_pct: 69.5, pump_on: false,
+        left_pct: 75.0, right_pct: 74.0, light_relay_on: false,
+        dist_cm: 60.0, drive_state: "STOP_BALANCED", is_moving: false, set_speed_pct: 50, effective_speed_pct: 0,
+        lines: [
+          "All sensors report normal operating ranges: water is available, soil moisture is above 60%, and light is balanced.",
+          "The rover light and water pump are OFF, conserving energy while staying ready to respond immediately.",
+          "Use the speed control or scenario selector anytime to test responses across field conditions."
+        ]
+      }
+    ];
+
+    const scenarioSelect = document.getElementById("scenarioSelect");
+    SCENARIOS.forEach((sc, idx) => {
+      const opt = document.createElement("option");
+      opt.value = idx;
+      opt.textContent = `${sc.id}. ${sc.title}`;
+      scenarioSelect.appendChild(opt);
+    });
+
+    const ctx = document.getElementById("lightChart").getContext("2d");
+    const maxPoints = 35;
+    const labels = [];
+    const leftData = [];
+    const rightData = [];
+
+    const lightChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          {
+            label: "Left LDR (%)",
+            data: leftData,
+            borderColor: "#38bdf8",
+            backgroundColor: "rgba(56, 189, 248, 0.12)",
+            borderWidth: 2,
+            tension: 0.3,
+            pointRadius: 2
+          },
+          {
+            label: "Right LDR (%)",
+            data: rightData,
+            borderColor: "#22c55e",
+            backgroundColor: "rgba(34, 197, 94, 0.12)",
+            borderWidth: 2,
+            tension: 0.3,
+            pointRadius: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        scales: {
+          y: {
+            min: 0,
+            max: 100,
+            grid: { color: "rgba(143, 162, 184, 0.12)" },
+            ticks: { color: "#8fa2b8" }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { color: "#8fa2b8", maxTicksLimit: 8 }
+          }
+        },
+        plugins: {
+          legend: { labels: { color: "#e6edf5" } }
+        }
+      }
+    });
+
+    const waterVal = document.getElementById("waterVal");
+    const waterTag = document.getElementById("waterTag");
+    const waterSub = document.getElementById("waterSub");
+    const soilVal = document.getElementById("soilVal");
+    const pumpTag = document.getElementById("pumpTag");
+    const soilSub = document.getElementById("soilSub");
+    const lightVal = document.getElementById("lightVal");
+    const lightRelayTag = document.getElementById("lightRelayTag");
+    const lightSub = document.getElementById("lightSub");
+    const speedVal = document.getElementById("speedVal");
+    const motionTag = document.getElementById("motionTag");
+    const motionSub = document.getElementById("motionSub");
+    const aiScenarioName = document.getElementById("aiScenarioName");
+    const aiLines = document.getElementById("aiLines");
+    const scenarioBadge = document.getElementById("scenarioBadge");
+    const serialLog = document.getElementById("serialLog");
+    const speedSlider = document.getElementById("speedSlider");
+    const speedSliderLabel = document.getElementById("speedSliderLabel");
+
+    let mode = "demo";
+    let demoIndex = 0;
+    let pollTimer = null;
+
+    function pickScenario(d) {
+      const diff = Math.abs(d.light_left_pct - d.light_right_pct);
+      if (d.light_relay_on && d.pump_on && !d.water_ok) return SCENARIOS[32];
+      if (d.light_relay_on && d.pump_on) return SCENARIOS[2];
+      if (d.light_relay_on && d.is_moving && d.light_left_pct >= d.light_right_pct) return SCENARIOS[36];
+      if (d.light_relay_on && d.is_moving) return SCENARIOS[37];
+      if (d.light_relay_on) return SCENARIOS[1];
+      if (d.pump_on && d.water_ok) return SCENARIOS[3];
+      if (!d.water_ok && d.soil_pct < 60) return SCENARIOS[9];
+      if (d.drive_state === "STOP_OBSTACLE_LEFT") return SCENARIOS[7];
+      if (d.drive_state === "STOP_OBSTACLE_RIGHT") return SCENARIOS[8];
+      if (d.drive_state === "STOP_LIGHT_HIGH") return SCENARIOS[10];
+      if (d.is_moving && d.drive_state === "MOVE_LEFT") return SCENARIOS[4];
+      if (d.is_moving && d.drive_state === "MOVE_RIGHT") return SCENARIOS[5];
+      if (diff <= 10 && d.soil_pct >= 60) return SCENARIOS[0];
+      return SCENARIOS[39];
+    }
+
+    function appendSerial(line) {
+      const now = new Date().toLocaleTimeString([], { hour12: false });
+      serialLog.textContent += `[${now}] ${line}\n`;
+      serialLog.scrollTop = serialLog.scrollHeight;
+    }
+
+    function applyTelemetry(d, forcedScenario = null) {
+      waterVal.textContent = `${d.water_pct ?? (d.water_ok ? 100 : 10)}%`;
+      if (d.water_ok) {
+        waterTag.textContent = "FULL / OK";
+        waterTag.className = "tag tag-ok";
+        waterSub.textContent = "Water supply sufficient for irrigation";
+      } else {
+        waterTag.textContent = "LOW WATER";
+        waterTag.className = "tag tag-bad";
+        waterSub.textContent = "Refill tank — pump locked for safety";
+      }
+
+      soilVal.textContent = `${Number(d.soil_pct).toFixed(1)}%`;
+      if (d.pump_on) {
+        pumpTag.textContent = "PUMP ON";
+        pumpTag.className = "tag tag-info";
+        soilSub.textContent = "Irrigating soil (below 60.0% threshold)";
+      } else {
+        pumpTag.textContent = "PUMP OFF";
+        pumpTag.className = "tag tag-ok";
+        soilSub.textContent = "Moisture within safe range (target >= 60.0%)";
+      }
+
+      const avgLight = ((d.light_left_pct + d.light_right_pct) / 2).toFixed(1);
+      lightVal.textContent = `${avgLight}%`;
+      lightSub.textContent = `Left: ${Number(d.light_left_pct).toFixed(1)}% | Right: ${Number(d.light_right_pct).toFixed(1)}%`;
+
+      if (d.light_relay_on) {
+        lightRelayTag.textContent = "ROVER LIGHT ON";
+        lightRelayTag.className = "tag tag-warn";
+      } else {
+        lightRelayTag.textContent = "ROVER LIGHT OFF";
+        lightRelayTag.className = "tag tag-info";
+      }
+
+      const effSpeed = d.is_moving ? Number(d.effective_speed_pct ?? d.set_speed_pct) : 0;
+      const setSpd = Number(d.set_speed_pct ?? 50);
+      speedVal.innerHTML = `${effSpeed.toFixed(0)}% <span style="font-size:13px;color:var(--muted);font-weight:500;">(Set: ${setSpd.toFixed(0)}%)</span>`;
+
+      if (d.is_moving) {
+        motionTag.textContent = "MOVING";
+        motionTag.className = "tag tag-ok";
+      } else {
+        motionTag.textContent = "STOPPED";
+        motionTag.className = "tag tag-warn";
+      }
+      motionSub.textContent = `State: ${d.drive_state} | Dist: ${Number(d.dist_cm).toFixed(1)} cm`;
+
+      const sc = forcedScenario || pickScenario(d);
+      aiScenarioName.textContent = sc.title;
+      scenarioBadge.textContent = `Scenario #${sc.id} / 40`;
+      scenarioSelect.value = sc.id - 1;
+      aiLines.innerHTML = sc.lines.map((line) => `<p>${line}</p>`).join("");
+
+      const timeLabel = new Date().toLocaleTimeString([], { hour12: false, minute: "2-digit", second: "2-digit" });
+      labels.push(timeLabel);
+      leftData.push(Number(d.light_left_pct));
+      rightData.push(Number(d.light_right_pct));
+      if (labels.length > maxPoints) {
+        labels.shift();
+        leftData.shift();
+        rightData.shift();
+      }
+      lightChart.update();
+
+      const line = d.serial || `Speed:${effSpeed.toFixed(0)}% | Pump:${d.pump_on ? "ON" : "OFF"} (Soil:${Number(d.soil_pct).toFixed(1)}%) | LightRelay:${d.light_relay_on ? "ON" : "OFF"} (L:${Number(d.light_left_pct).toFixed(1)}%, R:${Number(d.light_right_pct).toFixed(1)}%) | Dist:${Number(d.dist_cm).toFixed(1)}cm | Motors:${d.drive_state}`;
+      appendSerial(line);
+    }
+
+    function stepDemo() {
+      const sc = SCENARIOS[demoIndex % SCENARIOS.length];
+      const currentSliderSpeed = Number(speedSlider.value);
+      const dataObj = {
+        ...sc,
+        set_speed_pct: currentSliderSpeed,
+        effective_speed_pct: sc.is_moving ? currentSliderSpeed : 0
+      };
+      applyTelemetry(dataObj, sc);
+      demoIndex++;
+    }
+
+    async function pollLive() {
+      const ip = document.getElementById("picoIp").value.trim();
+      try {
+        const res = await fetch(`http://${ip}/data`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP error");
+        const data = await res.json();
+        document.getElementById("statusDot").className = "dot live";
+        document.getElementById("statusText").textContent = `Live (${ip})`;
+        applyTelemetry(data);
+      } catch (err) {
+        document.getElementById("statusDot").className = "dot err";
+        document.getElementById("statusText").textContent = "Connection Error";
+        appendSerial(`ERROR: Cannot reach http://${ip}/data — check Wi-Fi or browser mixed-content setting.`);
+      }
+    }
+
+    function startLoop() {
+      clearInterval(pollTimer);
+      if (mode === "demo") {
+        stepDemo();
+        pollTimer = setInterval(stepDemo, 1800);
+      } else {
+        pollLive();
+        pollTimer = setInterval(pollLive, 1000);
+      }
+    }
+
+    document.getElementById("connectBtn").addEventListener("click", () => {
+      mode = "live";
+      document.getElementById("demoBtn").classList.remove("active-mode");
+      document.getElementById("statusDot").className = "dot live";
+      document.getElementById("statusText").textContent = "Connecting...";
+      startLoop();
+    });
+
+    document.getElementById("demoBtn").addEventListener("click", () => {
+      mode = "demo";
+      document.getElementById("demoBtn").classList.add("active-mode");
+      document.getElementById("statusDot").className = "dot sim";
+      document.getElementById("statusText").textContent = "Demo Mode";
+      startLoop();
+    });
+
+    speedSlider.addEventListener("input", () => {
+      speedSliderLabel.textContent = `${speedSlider.value}%`;
+    });
+
+    document.getElementById("applySpeedBtn").addEventListener("click", async () => {
+      const val = Number(speedSlider.value);
+      appendSerial(`CMD: Set motor speed to ${val}%`);
+      if (mode === "live") {
+        const ip = document.getElementById("picoIp").value.trim();
+        try {
+          await fetch(`http://${ip}/speed?val=${val}`, { cache: "no-store" });
+        } catch (_) {
+          appendSerial(`WARN: Failed to send speed command to ${ip}`);
+        }
+      }
+    });
+
+    scenarioSelect.addEventListener("change", (e) => {
+      const idx = Number(e.target.value);
+      const sc = SCENARIOS[idx];
+      if (!sc) return;
+      demoIndex = idx;
+      speedSlider.value = sc.set_speed_pct;
+      speedSliderLabel.textContent = `${sc.set_speed_pct}%`;
+      applyTelemetry(sc, sc);
+    });
+
+    document.getElementById("clearSerialBtn").addEventListener("click", () => {
+      serialLog.textContent = "";
+    });
+
+    document.getElementById("copySerialBtn").addEventListener("click", () => {
+      navigator.clipboard?.writeText(serialLog.textContent);
+    });
+
+    startLoop();
+  </script>
+</body>
+</html>
